@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Janitor's Daily Log - Arrochar Primary School</title>
+    <style>
+        /* Dark theme styling */
+        body {
+            background-color: #121212;
+            color: #e0e0e0;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        h1, h2 {
+            color: #ffffff;
+        }
+        form {
+            background-color: #1e1e1e;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #bbbbbb;
+        }
+        input[type="text"], input[type="date"], input[type="time"], textarea {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 15px;
+            background-color: #2c2c2c;
+            border: 1px solid #444444;
+            color: #e0e0e0;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #333333;
+            color: #ffffff;
+            border: none;
+            padding: 10px 15px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        button:hover {
+            background-color: #444444;
+        }
+        #logs {
+            background-color: #1e1e1e;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        .log-entry {
+            background-color: #2c2c2c;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+        }
+        .log-entry h3 {
+            margin: 0 0 10px 0;
+            color: #ffffff;
+        }
+        .log-entry p {
+            margin: 5px 0;
+        }
+        .clear-btn {
+            background-color: #b71c1c;
+            margin-top: 20px;
+        }
+        .clear-btn:hover {
+            background-color: #d32f2f;
+        }
+    </style>
+</head>
+<body>
+    <h1>Janitor's Daily Log - Arrochar Primary School</h1>
+    <p>Welcome! Use this tool to log your daily tasks, events, and visitor details. Logs are saved locally in your browser.</p>
+
+    <form id="logForm">
+        <label for="date">Date:</label>
+        <input type="date" id="date" required>
+
+        <label for="time">Time:</label>
+        <input type="time" id="time" required>
+
+        <label for="eventType">Event Type (e.g., Visitor Arrival, Task Completed, Maintenance):</label>
+        <input type="text" id="eventType" required>
+
+        <label for="peopleInvolved">People Involved (e.g., Tradesman Name, Role, Company):</label>
+        <textarea id="peopleInvolved" rows="3"></textarea>
+
+        <label for="tasksPerformed">Tasks Performed/Actions Taken:</label>
+        <textarea id="tasksPerformed" rows="4" required></textarea>
+
+        <label for="additionalInfo">Additional Information (e.g., Notes, Issues, Outcomes):</label>
+        <textarea id="additionalInfo" rows="4"></textarea>
+
+        <button type="submit">Add Log Entry</button>
+    </form>
+
+    <h2>Logged Entries</h2>
+    <div id="logs"></div>
+    <button class="clear-btn" id="clearLogs">Clear All Logs</button>
+
+    <script>
+        const logForm = document.getElementById('logForm');
+        const logsDiv = document.getElementById('logs');
+        const clearLogsBtn = document.getElementById('clearLogs');
+
+        // Load logs from localStorage
+        let logs = JSON.parse(localStorage.getItem('janitorLogs')) || [];
+
+        // Function to display logs
+        function displayLogs() {
+            logsDiv.innerHTML = '';
+            logs.forEach((log, index) => {
+                const entryDiv = document.createElement('div');
+                entryDiv.classList.add('log-entry');
+                entryDiv.innerHTML = `
+                    <h3>Entry #${index + 1} - ${log.date} at ${log.time}</h3>
+                    <p><strong>Event Type:</strong> ${log.eventType}</p>
+                    <p><strong>People Involved:</strong> ${log.peopleInvolved || 'None'}</p>
+                    <p><strong>Tasks/Actions:</strong> ${log.tasksPerformed}</p>
+                    <p><strong>Additional Info:</strong> ${log.additionalInfo || 'None'}</p>
+                `;
+                logsDiv.appendChild(entryDiv);
+            });
+        }
+
+        // Initial display
+        displayLogs();
+
+        // Handle form submission
+        logForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const newLog = {
+                date: document.getElementById('date').value,
+                time: document.getElementById('time').value,
+                eventType: document.getElementById('eventType').value,
+                peopleInvolved: document.getElementById('peopleInvolved').value,
+                tasksPerformed: document.getElementById('tasksPerformed').value,
+                additionalInfo: document.getElementById('additionalInfo').value
+            };
+
+            logs.push(newLog);
+            localStorage.setItem('janitorLogs', JSON.stringify(logs));
+            displayLogs();
+
+            // Clear form fields
+            logForm.reset();
+        });
+
+        // Clear all logs
+        clearLogsBtn.addEventListener('click', () => {
+            if (confirm('Are you sure you want to clear all logs? This cannot be undone.')) {
+                logs = [];
+                localStorage.removeItem('janitorLogs');
+                displayLogs();
+            }
+        });
+    </script>
+</body>
+</html>
