@@ -107,7 +107,6 @@
             <button type="submit">Login</button>
         </form>
         <p id="loginError" style="color: #ff5252; display: none;">Incorrect password. Please try again.</p>
-        <p>Note: For first-time use, the default password is 'janitor2025'. After logging in, you can change it in localStorage if needed, but remember this is client-side only—not secure for sensitive data.</p>
     </div>
 
     <div id="mainContent" class="hidden">
@@ -141,6 +140,17 @@
         <button class="export-btn" id="exportPDF">Export to PDF</button>
         <button class="clear-btn" id="clearLogs">Clear All Logs</button>
         <button class="logout-btn" id="logout">Logout</button>
+
+        <h2>Change Password</h2>
+        <form id="changePassForm">
+            <label for="oldPass">Old Password:</label>
+            <input type="password" id="oldPass" required>
+            <label for="newPass">New Password:</label>
+            <input type="password" id="newPass" required>
+            <button type="submit">Change Password</button>
+        </form>
+        <p id="changePassMessage" style="color: #4caf50; display: none;">Password changed successfully.</p>
+        <p id="changePassError" style="color: #ff5252; display: none;">Old password incorrect.</p>
     </div>
 
     <script>
@@ -153,10 +163,12 @@
         const clearLogsBtn = document.getElementById('clearLogs');
         const exportPDFBtn = document.getElementById('exportPDF');
         const logoutBtn = document.getElementById('logout');
+        const changePassForm = document.getElementById('changePassForm');
+        const changePassMessage = document.getElementById('changePassMessage');
+        const changePassError = document.getElementById('changePassError');
 
-        // Hardcoded hashed password (default: 'janitor2025' hashed with SHA256)
-        // To change: console.log(CryptoJS.SHA256('newpassword').toString()); and replace below
-        let storedHash = localStorage.getItem('loginHash') || CryptoJS.SHA256('janitor2025').toString();
+        // Stored hashed password (set to hash of 'Roh@n180413')
+        let storedHash = localStorage.getItem('loginHash') || '9a9852d95c1cff00eac6266238ba77d1399ac8f686d2776110d6a6e0cbac5be3';
 
         // Check if already logged in (using sessionStorage for temporary session)
         if (sessionStorage.getItem('loggedIn') === 'true') {
@@ -184,6 +196,32 @@
             loginSection.classList.remove('hidden');
             loginError.style.display = 'none';
             document.getElementById('password').value = '';
+            // Optional: Reload to ensure clean state
+            location.reload();
+        });
+
+        // Change Password
+        changePassForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const oldPass = document.getElementById('oldPass').value;
+            const newPass = document.getElementById('newPass').value;
+            const oldHash = CryptoJS.SHA256(oldPass).toString();
+
+            changePassMessage.style.display = 'none';
+            changePassError.style.display = 'none';
+
+            if (oldHash !== storedHash) {
+                changePassError.style.display = 'block';
+                return;
+            }
+
+            const newHash = CryptoJS.SHA256(newPass).toString();
+            localStorage.setItem('loginHash', newHash);
+            storedHash = newHash;
+            changePassMessage.style.display = 'block';
+            changePassForm.reset();
+            // Optional: Logout after password change
+            logoutBtn.click();
         });
 
         function showMainContent() {
@@ -290,9 +328,6 @@
 
             doc.save('janitor_logs.pdf');
         });
-
-        // Optional: Function to change password (you can add a button/form for this if desired)
-        // For now, users can change via console: localStorage.setItem('loginHash', CryptoJS.SHA256('newpass').toString());
     </script>
 </body>
 </html>
