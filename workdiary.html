@@ -43,7 +43,6 @@
             padding: 10px 15px;
             cursor: pointer;
             border-radius: 4px;
-            margin-right: 10px;
         }
         button:hover {
             background-color: #444444;
@@ -73,15 +72,7 @@
         .clear-btn:hover {
             background-color: #d32f2f;
         }
-        .export-btn {
-            background-color: #1b5e20;
-        }
-        .export-btn:hover {
-            background-color: #2e7d32;
-        }
     </style>
-    <!-- Include jsPDF library via CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
     <h1>Janitor's Daily Log - Arrochar Primary School</h1>
@@ -111,14 +102,12 @@
 
     <h2>Logged Entries</h2>
     <div id="logs"></div>
-    <button class="export-btn" id="exportPDF">Export to PDF</button>
     <button class="clear-btn" id="clearLogs">Clear All Logs</button>
 
     <script>
         const logForm = document.getElementById('logForm');
         const logsDiv = document.getElementById('logs');
         const clearLogsBtn = document.getElementById('clearLogs');
-        const exportPDFBtn = document.getElementById('exportPDF');
 
         // Load logs from localStorage
         let logs = JSON.parse(localStorage.getItem('janitorLogs')) || [];
@@ -171,55 +160,6 @@
                 localStorage.removeItem('janitorLogs');
                 displayLogs();
             }
-        });
-
-        // Export to PDF
-        exportPDFBtn.addEventListener('click', () => {
-            if (logs.length === 0) {
-                alert('No logs to export!');
-                return;
-            }
-
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
-            let yPos = 10;
-
-            doc.setFontSize(16);
-            doc.text('Janitor\'s Daily Log - Arrochar Primary School', 10, yPos);
-            yPos += 10;
-
-            doc.setFontSize(12);
-            doc.text(`Exported on: ${new Date().toLocaleString()}`, 10, yPos);
-            yPos += 10;
-
-            logs.forEach((log, index) => {
-                yPos += 10;
-                if (yPos > 280) {
-                    doc.addPage();
-                    yPos = 10;
-                }
-                doc.setFontSize(14);
-                doc.text(`Entry #${index + 1} - ${log.date} at ${log.time}`, 10, yPos);
-                yPos += 8;
-
-                doc.setFontSize(12);
-                doc.text(`Event Type: ${log.eventType}`, 10, yPos);
-                yPos += 6;
-
-                doc.text(`People Involved: ${log.peopleInvolved || 'None'}`, 10, yPos);
-                yPos += 6;
-
-                // Split tasks and additional info if too long
-                const tasksLines = doc.splitTextToSize(`Tasks/Actions: ${log.tasksPerformed}`, 180);
-                doc.text(tasksLines, 10, yPos);
-                yPos += 6 * tasksLines.length;
-
-                const infoLines = doc.splitTextToSize(`Additional Info: ${log.additionalInfo || 'None'}`, 180);
-                doc.text(infoLines, 10, yPos);
-                yPos += 6 * infoLines.length;
-            });
-
-            doc.save('janitor_logs.pdf');
         });
     </script>
 </body>
