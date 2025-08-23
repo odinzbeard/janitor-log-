@@ -27,7 +27,7 @@
             margin-bottom: 5px;
             color: #bbbbbb;
         }
-        input[type="text"], input[type="date"], input[type="time"], textarea {
+        input[type="text"], input[type="date"], input[type="time"], input[type="password"], textarea {
             width: 100%;
             padding: 8px;
             margin-bottom: 15px;
@@ -43,6 +43,7 @@
             padding: 10px 15px;
             cursor: pointer;
             border-radius: 4px;
+            margin-right: 10px;
         }
         button:hover {
             background-color: #444444;
@@ -72,42 +73,124 @@
         .clear-btn:hover {
             background-color: #d32f2f;
         }
+        .export-btn {
+            background-color: #1b5e20;
+        }
+        .export-btn:hover {
+            background-color: #2e7d32;
+        }
+        .logout-btn {
+            background-color: #f57c00;
+        }
+        .logout-btn:hover {
+            background-color: #ef6c00;
+        }
+        #loginForm {
+            max-width: 300px;
+            margin: 0 auto;
+        }
+        .hidden {
+            display: none;
+        }
     </style>
+    <!-- Include jsPDF library via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Include a simple hash library (crypto-js) for better password handling -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
 </head>
 <body>
-    <h1>Janitor's Daily Log - Arrochar Primary School</h1>
-    <p>Welcome! Use this tool to log your daily tasks, events, and visitor details. Logs are saved locally in your browser.</p>
+    <div id="loginSection">
+        <h1>Login to Janitor's Daily Log</h1>
+        <form id="loginForm">
+            <label for="password">Password:</label>
+            <input type="password" id="password" required>
+            <button type="submit">Login</button>
+        </form>
+        <p id="loginError" style="color: #ff5252; display: none;">Incorrect password. Please try again.</p>
+        <p>Note: For first-time use, the default password is 'janitor2025'. After logging in, you can change it in localStorage if needed, but remember this is client-side only—not secure for sensitive data.</p>
+    </div>
 
-    <form id="logForm">
-        <label for="date">Date:</label>
-        <input type="date" id="date" required>
+    <div id="mainContent" class="hidden">
+        <h1>Janitor's Daily Log - Arrochar Primary School</h1>
+        <p>Welcome! Use this tool to log your daily tasks, events, and visitor details. Logs are saved locally in your browser.</p>
 
-        <label for="time">Time:</label>
-        <input type="time" id="time" required>
+        <form id="logForm">
+            <label for="date">Date:</label>
+            <input type="date" id="date" required>
 
-        <label for="eventType">Event Type (e.g., Visitor Arrival, Task Completed, Maintenance):</label>
-        <input type="text" id="eventType" required>
+            <label for="time">Time:</label>
+            <input type="time" id="time" required>
 
-        <label for="peopleInvolved">People Involved (e.g., Tradesman Name, Role, Company):</label>
-        <textarea id="peopleInvolved" rows="3"></textarea>
+            <label for="eventType">Event Type (e.g., Visitor Arrival, Task Completed, Maintenance):</label>
+            <input type="text" id="eventType" required>
 
-        <label for="tasksPerformed">Tasks Performed/Actions Taken:</label>
-        <textarea id="tasksPerformed" rows="4" required></textarea>
+            <label for="peopleInvolved">People Involved (e.g., Tradesman Name, Role, Company):</label>
+            <textarea id="peopleInvolved" rows="3"></textarea>
 
-        <label for="additionalInfo">Additional Information (e.g., Notes, Issues, Outcomes):</label>
-        <textarea id="additionalInfo" rows="4"></textarea>
+            <label for="tasksPerformed">Tasks Performed/Actions Taken:</label>
+            <textarea id="tasksPerformed" rows="4" required></textarea>
 
-        <button type="submit">Add Log Entry</button>
-    </form>
+            <label for="additionalInfo">Additional Information (e.g., Notes, Issues, Outcomes):</label>
+            <textarea id="additionalInfo" rows="4"></textarea>
 
-    <h2>Logged Entries</h2>
-    <div id="logs"></div>
-    <button class="clear-btn" id="clearLogs">Clear All Logs</button>
+            <button type="submit">Add Log Entry</button>
+        </form>
+
+        <h2>Logged Entries</h2>
+        <div id="logs"></div>
+        <button class="export-btn" id="exportPDF">Export to PDF</button>
+        <button class="clear-btn" id="clearLogs">Clear All Logs</button>
+        <button class="logout-btn" id="logout">Logout</button>
+    </div>
 
     <script>
+        const loginSection = document.getElementById('loginSection');
+        const mainContent = document.getElementById('mainContent');
+        const loginForm = document.getElementById('loginForm');
+        const loginError = document.getElementById('loginError');
         const logForm = document.getElementById('logForm');
         const logsDiv = document.getElementById('logs');
         const clearLogsBtn = document.getElementById('clearLogs');
+        const exportPDFBtn = document.getElementById('exportPDF');
+        const logoutBtn = document.getElementById('logout');
+
+        // Hardcoded hashed password (default: 'janitor2025' hashed with SHA256)
+        // To change: console.log(CryptoJS.SHA256('newpassword').toString()); and replace below
+        let storedHash = localStorage.getItem('loginHash') || CryptoJS.SHA256('janitor2025').toString();
+
+        // Check if already logged in (using sessionStorage for temporary session)
+        if (sessionStorage.getItem('loggedIn') === 'true') {
+            showMainContent();
+        }
+
+        // Handle login
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const enteredPassword = document.getElementById('password').value;
+            const enteredHash = CryptoJS.SHA256(enteredPassword).toString();
+
+            if (enteredHash === storedHash) {
+                sessionStorage.setItem('loggedIn', 'true');
+                showMainContent();
+            } else {
+                loginError.style.display = 'block';
+            }
+        });
+
+        // Logout
+        logoutBtn.addEventListener('click', () => {
+            sessionStorage.removeItem('loggedIn');
+            mainContent.classList.add('hidden');
+            loginSection.classList.remove('hidden');
+            loginError.style.display = 'none';
+            document.getElementById('password').value = '';
+        });
+
+        function showMainContent() {
+            loginSection.classList.add('hidden');
+            mainContent.classList.remove('hidden');
+            displayLogs(); // Load logs once logged in
+        }
 
         // Load logs from localStorage
         let logs = JSON.parse(localStorage.getItem('janitorLogs')) || [];
@@ -128,9 +211,6 @@
                 logsDiv.appendChild(entryDiv);
             });
         }
-
-        // Initial display
-        displayLogs();
 
         // Handle form submission
         logForm.addEventListener('submit', (e) => {
@@ -161,6 +241,58 @@
                 displayLogs();
             }
         });
+
+        // Export to PDF
+        exportPDFBtn.addEventListener('click', () => {
+            if (logs.length === 0) {
+                alert('No logs to export!');
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            let yPos = 10;
+
+            doc.setFontSize(16);
+            doc.text('Janitor\'s Daily Log - Arrochar Primary School', 10, yPos);
+            yPos += 10;
+
+            doc.setFontSize(12);
+            doc.text(`Exported on: ${new Date().toLocaleString()}`, 10, yPos);
+            yPos += 10;
+
+            logs.forEach((log, index) => {
+                yPos += 10;
+                if (yPos > 280) {
+                    doc.addPage();
+                    yPos = 10;
+                }
+                doc.setFontSize(14);
+                doc.text(`Entry #${index + 1} - ${log.date} at ${log.time}`, 10, yPos);
+                yPos += 8;
+
+                doc.setFontSize(12);
+                doc.text(`Event Type: ${log.eventType}`, 10, yPos);
+                yPos += 6;
+
+                doc.text(`People Involved: ${log.peopleInvolved || 'None'}`, 10, yPos);
+                yPos += 6;
+
+                // Split tasks and additional info if too long
+                const tasksLines = doc.splitTextToSize(`Tasks/Actions: ${log.tasksPerformed}`, 180);
+                doc.text(tasksLines, 10, yPos);
+                yPos += 6 * tasksLines.length;
+
+                const infoLines = doc.splitTextToSize(`Additional Info: ${log.additionalInfo || 'None'}`, 180);
+                doc.text(infoLines, 10, yPos);
+                yPos += 6 * infoLines.length;
+            });
+
+            doc.save('janitor_logs.pdf');
+        });
+
+        // Optional: Function to change password (you can add a button/form for this if desired)
+        // For now, users can change via console: localStorage.setItem('loginHash', CryptoJS.SHA256('newpass').toString());
     </script>
 </body>
 </html>
